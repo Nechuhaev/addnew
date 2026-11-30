@@ -26,7 +26,9 @@ class Kernel extends ConsoleKernel
     {
         // Тимчасові локальні фото нових оголошень (після публікації вони вже в S3).
         // Раніше чистка шукала storage/app/ads замість storage/app/public/ads і нічого не видаляла.
-        $schedule->command('ads:clean-temp-images --days=7')
+        // Ліміт інодів хостингу: копії фото (public/thumbs) і прострочені файлові сесії — щодня
+    $schedule->command('thumbs:prune --apply')->dailyAt('04:10')->withoutOverlapping()->appendOutputTo(storage_path('logs/thumbs-prune.log'));
+    $schedule->command('ads:clean-temp-images --days=7')
             ->mondays()->at('17:00')
             ->withoutOverlapping()
             ->appendOutputTo(storage_path('logs/ads-clean-temp-images.log'));
