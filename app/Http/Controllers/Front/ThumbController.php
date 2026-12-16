@@ -18,6 +18,7 @@ class ThumbController extends Controller
     const MAX_BYTES = 15728640;     // 15 МБ
     const MAX_PIXELS = 40000000;    // 40 Мп — захист від «бомб» у пам'яті
     const QUALITY = 80;
+    const MAX_PARALLEL = 3;         // скільки копій можна створювати одночасно (ліміт процесів хостингу)
 
     public function show(int $w, string $path)
     {
@@ -38,6 +39,13 @@ class ThumbController extends Controller
             return redirect()->away($source, 302, ['Cache-Control' => 'no-store']);
         }
 
+        // Ліміт процесів хостингу (508): одночасно створюємо не більше MAX_PARALLEL копій,
+        // решта запитів одразу отримує оригінал — без очікування S3 і без зайнятих PHP-процесів
+        $slot = $this->acquireSlot();
+        if (!$slot) {
+            return redirect()->away($source, 302, ['Cache-Control' => 'no-store']);
+        }
+
         try {
             $target = public_path('thumbs/' . $w . '/s3/' . $path);
             $this->make($source, $target, $w);
@@ -46,6 +54,9 @@ class ThumbController extends Controller
             Log::warning('Thumb failed', ['src' => $source, 'w' => $w, 'error' => $e->getMessage()]);
 
             return redirect()->away($source, 302, ['Cache-Control' => 'no-store']);
+        } finally {
+            flock($slot, LOCK_UN);
+            fclose($slot);
         }
 
         return response()->file($target, [
@@ -54,9 +65,25 @@ class ThumbController extends Controller
         ]);
     }
 
+    /** Вільний «слот» (неблокувальний flock на одному з MAX_PARALLEL файлів) або null, якщо всі зайняті */
+    protected function acquireSlot()
+    {
+        for ($i = 0; $i < self::MAX_PARALLEL; $i++) {
+            $fp = @fopen(storage_path('framework/thumb-slot-' . $i . '.lock'), 'c');
+            if ($fp && flock($fp, LOCK_EX | LOCK_NB)) {
+                return $fp;
+            }
+            if ($fp) {
+                fclose($fp);
+            }
+        }
+
+        return null;
+    }
+
     protected function make(string $source, string $target, int $w): void
     {
-        $response = (new Client(['timeout' => 15, 'connect_timeout' => 5, 'http_errors' => false]))->get($source);
+        $response = (new Client(['timeout' => 8, 'connect_timeout' => 3, 'http_errors' => false]))->get($source);
         if ($response->getStatusCode() !== 200) {
             throw new \RuntimeException('source HTTP ' . $response->getStatusCode());
         }
