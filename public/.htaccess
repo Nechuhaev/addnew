@@ -1,3 +1,9 @@
+# mod_pagespeed вимкнено: за 16.12.2026 він зробив 110 тис. внутрішніх запитів і перетискав фото на льоту,
+# витрачаючи процесорні хвилини хостингу. Зменшені копії фото сайт робить сам (public/thumbs).
+<IfModule pagespeed_module>
+    ModPagespeed off
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
