@@ -1,4 +1,24 @@
+# Сторонні SEO-краулери й збирачі даних: трафіку з пошуку не дають, а навантаження
+# на хостинг (ліміт процесора, 508) створюють. Пошукові системи й AI-пошук не закриті.
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: BLEXBot
+User-agent: DataForSeoBot
+User-agent: serpstatbot
+User-agent: Barkrowler
+User-agent: PetalBot
+User-agent: Bytespider
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: ImagesiftBot
+User-agent: CCBot
+User-agent: YandexBot
+Disallow: /
+
 User-agent: *
+Crawl-delay: 5
 
 # Службові й приватні розділи (UA і RU версії)
 Disallow: /admin

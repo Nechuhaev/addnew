@@ -72,6 +72,14 @@ class Category extends Controller
             ->paginate(15)
             ->appends($listingFilters->query());
 
+        // Місто/регіон без жодного оголошення в розділі — порожня сторінка без цінності для людей і пошуку.
+        // 16.12.2026 розподілений скрейпер (57 тис. IP) обходив тисячі комбінацій «місто × категорія» (переважно
+        // закордонні міста без оголошень) і вичерпав ліміт процесора хостингу (508). Тому віддаємо легку 404
+        // без рендеру шаблону, FAQ, фільтрів і тегів.
+        if ($this->filter && $results->total() === 0 && !$listingFilters->isActive()) {
+            return self::emptyGeoResponse();
+        }
+
         // SEO fields
         $seo_field = SeoField::where('index', 'ad-category')->first();
 
@@ -229,6 +237,24 @@ class Category extends Controller
         }
 
         return $query->first();
+    }
+
+    /** Легка 404 для порожньої гео-сторінки розділу: без шаблону сайту, з посиланням на головну */
+    private static function emptyGeoResponse()
+    {
+        $ru = app()->getLocale() === 'ru';
+        $home = $ru ? url('/ru') : url('/');
+        $text = $ru ? 'В этом городе пока нет объявлений в этом разделе.' : 'У цьому місті поки немає оголошень у цьому розділі.';
+        $link = $ru ? 'На главную' : 'На головну';
+        $html = '<!doctype html><html lang="' . ($ru ? 'ru' : 'uk') . '"><head><meta charset="utf-8"><meta name="robots" content="noindex">'
+            . '<meta name="viewport" content="width=device-width"><title>Addnew.biz</title></head><body style="font-family:sans-serif;padding:24px">'
+            . '<p>' . e($text) . '</p><p><a href="' . e($home) . '">' . e($link) . '</a></p></body></html>';
+
+        return response($html, 404, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'X-Robots-Tag' => 'noindex',
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
     }
 
     private function getFilteredResultsQuery() : Builder {
