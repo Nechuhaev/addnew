@@ -247,7 +247,13 @@ Breadcrumbs::for('blog.category', function ($trail, \App\ArticleCategory $catego
 });
 // Главная > Блог > Категория > Статья
 Breadcrumbs::for('blog.category.article', function ($trail, \App\Article $article) {
-    $trail->parent('blog.category', $article->categories()->first());
+    // Стаття без категорії (напр. нові гайди) — крихти «Головна > Блог > Стаття»
+    $category = $article->categories()->first();
+    if ($category) {
+        $trail->parent('blog.category', $category);
+    } else {
+        $trail->parent('blog');
+    }
     $trail->push($article->name, $article->url);
 });
 

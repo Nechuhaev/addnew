@@ -76,8 +76,8 @@ class Ad extends Controller
                 '---user_description---'    => $ad->content ?? '',
                 '---user_email---'          => $ad->email ?? '',
                 '---user_telephone---'      => $ad->telephone ?? '',
-                '---created_at---'          => $ad->created_at->format('d.m.Y H:i') ?? '',
-                '---updated_at---'          => $ad->updated_at->format('d.m.Y H:i') ?? '',
+                '---created_at---'          => ($ad->created_at ? $ad->created_at->format('d.m.Y H:i') : ''),
+                '---updated_at---'          => ($ad->updated_at ? $ad->updated_at->format('d.m.Y H:i') : ''),
             ];
             $meta = [
                 'meta_title' => ((bool)$ad->meta_title) ? $ad->meta_title : strtr($seo_field->meta_title, $entity_values),
