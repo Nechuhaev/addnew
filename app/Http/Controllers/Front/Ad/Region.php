@@ -19,6 +19,9 @@ class Region extends Controller
     {
         $entity = AdRegion::where('slug', '=', $region)->first();
         if (!$entity) abort(404);
+        if (!\App\Http\GeoScope::isUkraine($entity)) {
+            return \App\Http\GeoScope::notFound();   // гео-сторінки лише для України
+        }
 
         $cache_key = sprintf('region_categories_v2_%s_%s', app()->getLocale(), $entity->id);
         $categories = Cache::remember($cache_key, 43200, function () use ($entity) {

@@ -67,6 +67,11 @@ class Category extends Controller
         }
 
 
+        // Гео-фільтр лише для України: міста й регіони інших країн — легка 404 ще до запиту оголошень
+        if ($this->filter && !\App\Http\GeoScope::isUkrainianSlug((string) $this->filter)) {
+            return \App\Http\GeoScope::notFound();
+        }
+
         $listingFilters = ListingFilters::fromRequest(request());
         $results = $listingFilters->apply($this->getFilteredResultsQuery())
             ->paginate(15)
@@ -242,19 +247,10 @@ class Category extends Controller
     /** Легка 404 для порожньої гео-сторінки розділу: без шаблону сайту, з посиланням на головну */
     private static function emptyGeoResponse()
     {
-        $ru = app()->getLocale() === 'ru';
-        $home = $ru ? url('/ru') : url('/');
-        $text = $ru ? 'В этом городе пока нет объявлений в этом разделе.' : 'У цьому місті поки немає оголошень у цьому розділі.';
-        $link = $ru ? 'На главную' : 'На головну';
-        $html = '<!doctype html><html lang="' . ($ru ? 'ru' : 'uk') . '"><head><meta charset="utf-8"><meta name="robots" content="noindex">'
-            . '<meta name="viewport" content="width=device-width"><title>Addnew.biz</title></head><body style="font-family:sans-serif;padding:24px">'
-            . '<p>' . e($text) . '</p><p><a href="' . e($home) . '">' . e($link) . '</a></p></body></html>';
-
-        return response($html, 404, [
-            'Content-Type' => 'text/html; charset=UTF-8',
-            'X-Robots-Tag' => 'noindex',
-            'Cache-Control' => 'public, max-age=86400',
-        ]);
+        return \App\Http\GeoScope::notFound(
+            'У цьому місті поки немає оголошень у цьому розділі.',
+            'В этом городе пока нет объявлений в этом разделе.'
+        );
     }
 
     private function getFilteredResultsQuery() : Builder {
