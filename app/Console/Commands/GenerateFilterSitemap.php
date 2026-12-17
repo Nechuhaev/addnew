@@ -79,10 +79,10 @@ class GenerateFilterSitemap extends Command
 
 
 
-        // Лише міста країн, не закритих noindex (config('seo.noindex_countries'))
+        // Лише міста України (App\Http\GeoScope)
         $indexableCityIds = AdCity::join('ad_regions', 'ad_regions.id', '=', 'ad_cities.region_id')
             ->join('ad_countries', 'ad_countries.id', '=', 'ad_regions.country_id')
-            ->whereNotIn('ad_countries.slug', \App\Services\SeoRules::noindexCountries())
+            ->where('ad_countries.id', \App\Http\GeoScope::UKRAINE_ID)   // гео-сторінки лише для України
             ->pluck('ad_cities.id')->all();
 
         $sensitiveCats = \App\Services\SeoRules::sensitiveCategoryIds();

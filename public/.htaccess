@@ -11,6 +11,16 @@
 
     RewriteEngine On
 
+    # Скрейпер сторінок «місто × категорія» /r/... (15–17.12.2026, десятки тисяч IP): «холодний» запит —
+    # без cookie сесії сайту, з referer нашого сайту або без referer, не від пошукового бота — 429 ще до PHP.
+    # Люди, що ходять сайтом, мають cookie; люди з пошуку — referer пошуковика. Запасний фільтр у PHP — GeoScraperGuard.
+    RewriteCond %{REQUEST_URI} ^/(ru/)?r/
+    RewriteCond %{HTTP_COOKIE} !doska_obyavleniy_session=
+    RewriteCond %{HTTP_USER_AGENT} !(googlebot|google-inspectiontool|googleother|adsbot-google|storebot-google|bingbot|duckduckbot|applebot|oai-searchbot|chatgpt-user|gptbot|perplexitybot|claudebot|claude-searchbot) [NC]
+    RewriteCond %{HTTP_REFERER} ^$ [OR]
+    RewriteCond %{HTTP_REFERER} ^https?://(www\.)?addnew\.biz [NC]
+    RewriteRule ^ - [R=429,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

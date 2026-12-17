@@ -18,6 +18,9 @@ class City extends Controller
     {
         $entity = AdCity::where('slug', '=', $city)->first();
         if (!$entity) abort(404);
+        if (!\App\Http\GeoScope::isUkraine($entity)) {
+            return \App\Http\GeoScope::notFound();   // гео-сторінки лише для України
+        }
 
         $cache_key = sprintf('city_categories_v2_%s_%s', app()->getLocale(), $entity->id);
 
