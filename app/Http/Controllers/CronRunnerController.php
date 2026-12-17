@@ -66,6 +66,9 @@ class CronRunnerController extends Controller
             if (!$event->filtersPass(app())) {
                 continue;
             }
+            // Хостинг рахує процесорні хвилини (ліміт 100/добу): пишемо, скільки процесора й часу з'їла кожна задача
+            $cpu0 = self::cpuSeconds();
+            $t0 = microtime(true);
             try {
                 $event->run(app());
                 $ran[] = $event->getSummaryForDisplay();
@@ -73,9 +76,31 @@ class CronRunnerController extends Controller
                 $ran[] = $event->getSummaryForDisplay() . ' — ПОМИЛКА: ' . $e->getMessage();
                 report($e);
             }
+            self::logTiming($event->getSummaryForDisplay(), self::cpuSeconds() - $cpu0, microtime(true) - $t0);
         }
 
         return $this->respond('Хвилини ' . $from->format('H:i') . '–' . $now->format('H:i'), $ran);
+    }
+
+    /** Процесорний час цього процесу й дочірніх (команди без runInBackground виконуються як дочірні процеси) */
+    protected static function cpuSeconds(): float
+    {
+        $self = getrusage(0);
+        $children = getrusage(1);
+        $sum = 0.0;
+        foreach ([$self, $children] as $u) {
+            $sum += ($u['ru_utime.tv_sec'] ?? 0) + ($u['ru_utime.tv_usec'] ?? 0) / 1e6
+                + ($u['ru_stime.tv_sec'] ?? 0) + ($u['ru_stime.tv_usec'] ?? 0) / 1e6;
+        }
+
+        return $sum;
+    }
+
+    /** storage/logs/cron-timing.log: «час  процесор_с  тривалість_с  задача» — один рядок на задачу */
+    protected static function logTiming(string $task, float $cpu, float $wall): void
+    {
+        $line = sprintf("%s\t%.2f\t%.1f\t%s\n", date('Y-m-d H:i:s'), $cpu, $wall, mb_substr($task, 0, 150));
+        @file_put_contents(storage_path('logs/cron-timing.log'), $line, FILE_APPEND | LOCK_EX);
     }
 
     protected function respond(string $window, array $ran)
