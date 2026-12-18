@@ -61,25 +61,35 @@ class CronRunnerController extends Controller
         }
         Carbon::setTestNow();
 
-        $ran = [];
-        foreach ($due as $event) {
-            if (!$event->filtersPass(app())) {
-                continue;
+        // Відповідаємо одразу, а задачі виконуємо вже після відправки відповіді (terminating):
+        // інакше зовнішній тригер (cron-job.org, ліміт ~30 с) чекає на довгі задачі, падає з тайм-аутом
+        // і з часом сам вимикає задачу. ignore_user_abort(true) вище — робота не обривається, коли клієнт відключився.
+        $events = array_values($due);
+        app()->terminating(function () use ($events) {
+            if (function_exists('litespeed_finish_request')) {
+                litespeed_finish_request();   // lsphp: закрити з'єднання з клієнтом перед роботою
             }
-            // Хостинг рахує процесорні хвилини (ліміт 100/добу): пишемо, скільки процесора й часу з'їла кожна задача
-            $cpu0 = self::cpuSeconds();
-            $t0 = microtime(true);
-            try {
-                $event->run(app());
-                $ran[] = $event->getSummaryForDisplay();
-            } catch (\Throwable $e) {
-                $ran[] = $event->getSummaryForDisplay() . ' — ПОМИЛКА: ' . $e->getMessage();
-                report($e);
+            foreach ($events as $event) {
+                if (!$event->filtersPass(app())) {
+                    continue;
+                }
+                // Хостинг рахує процесорні хвилини (ліміт 100/добу): пишемо, скільки процесора й часу з'їла кожна задача
+                $cpu0 = self::cpuSeconds();
+                $t0 = microtime(true);
+                try {
+                    $event->run(app());
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+                self::logTiming($event->getSummaryForDisplay(), self::cpuSeconds() - $cpu0, microtime(true) - $t0);
             }
-            self::logTiming($event->getSummaryForDisplay(), self::cpuSeconds() - $cpu0, microtime(true) - $t0);
-        }
+        });
 
-        return $this->respond('Хвилини ' . $from->format('H:i') . '–' . $now->format('H:i'), $ran);
+        $names = array_map(function ($event) {
+            return $event->getSummaryForDisplay();
+        }, $events);
+
+        return $this->respond('Хвилини ' . $from->format('H:i') . '–' . $now->format('H:i') . ' (задачі виконуються після відповіді)', $names);
     }
 
     /** Процесорний час цього процесу й дочірніх (команди без runInBackground виконуються як дочірні процеси) */
@@ -109,6 +119,9 @@ class CronRunnerController extends Controller
             . ' | Laravel now(): ' . now()->toDateTimeString();
         $body = "OK\n{$debug}\n{$window}; запущено задач: " . count($ran) . "\n" . implode("\n", $ran) . "\n";
 
-        return response($body)->header('Content-Type', 'text/plain');
+        // Content-Length і Connection: close — щоб клієнт закрив з'єднання, не чекаючи кінця фонової роботи
+        return response($body)->header('Content-Type', 'text/plain')
+            ->header('Content-Length', (string) strlen($body))
+            ->header('Connection', 'close');
     }
 }
