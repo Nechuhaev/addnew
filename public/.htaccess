@@ -21,6 +21,16 @@
     RewriteCond %{HTTP_REFERER} ^https?://(www\.)?addnew\.biz [NC]
     RewriteRule ^ - [R=429,L]
 
+    # Перевірка браузера (25.12.2026): скрейпер (~6 тис. IP, UA Chrome, підроблений referer google.com, без cookie,
+    # не завантажує CSS/JS) обходив оголошення, теги, гео й авторів — понад 100 тис. запитів до PHP за пів дня (508).
+    # Запит без cookie сайту до цих сторінок отримує статичну js-check.html: вона ставить cookie addnew_js через
+    # JavaScript і перезавантажує ту саму адресу. Люди цього майже не помічають; пошукові й соцботи (за UA) не зачіпаються.
+    RewriteCond %{REQUEST_METHOD} =GET
+    RewriteCond %{REQUEST_URI} ^/(ru/)?(ads|ad-tag|r|author|regions)/
+    RewriteCond %{HTTP_COOKIE} !(addnew_js=1|doska_obyavleniy_session=)
+    RewriteCond %{HTTP_USER_AGENT} !(bot|crawl|spider|slurp|google|bing|yandex|duckduck|baidu|facebookexternalhit|meta-external|telegram|whatsapp|viber|skype|slack|discord|twitter|linkedin|pinterest|preview|lighthouse|pagespeed|chatgpt|oai-search|perplexity|claude) [NC]
+    RewriteRule ^ /js-check.html [L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -34,4 +44,11 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+# Сторінка перевірки браузера не кешується (інакше браузер показував би її замість сторінки)
+<IfModule mod_headers.c>
+    <Files "js-check.html">
+        Header set Cache-Control "no-store, no-cache, must-revalidate"
+        Header set X-Robots-Tag "noindex, nofollow"
+    </Files>
 </IfModule>

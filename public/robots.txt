@@ -28,6 +28,7 @@ Disallow: /password
 Disallow: /profile
 Disallow: /messages
 Disallow: /api/
+Disallow: /js-check.html
 Disallow: /create-listing
 Disallow: /search
 Disallow: /ulogin
