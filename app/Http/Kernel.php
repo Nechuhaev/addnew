@@ -11,6 +11,7 @@ class Kernel extends HttpKernel
      * @var array
      */
     protected $middleware = [
+        \App\Http\Middleware\CloudflareRealIp::class,   // справжній IP відвідувача за Cloudflare (CF-Connecting-IP)
         \App\Http\Middleware\TrustProxies::class,
         \App\Http\Middleware\GeoScraperGuard::class,   // скрейпер /r/... (508, 16.12.2026) — до старту сесії
         \App\Http\Middleware\CheckForMaintenanceMode::class,
