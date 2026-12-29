@@ -28,6 +28,8 @@ class Kernel extends ConsoleKernel
         // Раніше чистка шукала storage/app/ads замість storage/app/public/ads і нічого не видаляла.
         // Ліміт інодів хостингу: копії фото (public/thumbs) і прострочені файлові сесії — щодня
     $schedule->command('thumbs:prune --apply --days=120')->dailyAt('04:10')->withoutOverlapping()->appendOutputTo(storage_path('logs/thumbs-prune.log'));
+    // Попередження продавцям про шахраїв у Viber (29.12.2026): щогодини по 100 листів, доки не надіслано всім
+    $schedule->command('notices:send scam-warning --apply --limit=100')->hourlyAt(25)->withoutOverlapping()->appendOutputTo(storage_path('logs/notices.log'));
     $schedule->command('ads:clean-temp-images --days=7')
             ->mondays()->at('17:00')
             ->withoutOverlapping()

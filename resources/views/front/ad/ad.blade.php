@@ -215,15 +215,49 @@
                         @if($ad->status == 'active')
                             <div class="adv-contacts">
                                 <div class="adv-contacts-inner">
-                                    <ul class="adv-contacts-list">
-                                        @if($ad->is_product)
-                                            <li><span>{{ __('ad_create.telephone_label') }}:</span> <a href="tel:{{ $ad->user->telephone }}">{{ $ad->user->telephone }}</a></li>
-                                        @else
-                                        <li><span>{{ __('ad_create.telephone_label') }}:</span> <a href="tel:{{ $ad->telephone }}">{{ $ad->telephone }}</a></li>
-                                        @endif
-                                        <li><span>{{ __('ad_create.email_label') }}:</span> <a href="mailto:{{ $ad->email }}">{{ $ad->email }}</a></li>
+                                    {{-- Контакти не виводяться в HTML (захист від збору номерів шахраями): підвантажуються з route('ad.contacts') за натисканням кнопки --}}
+                                    <ul class="adv-contacts-list" data-contacts-url="{{ route('ad.contacts', ['id' => $ad->id]) }}" data-csrf="{{ csrf_token() }}">
+                                        <li><span>{{ __('ad_create.telephone_label') }}:</span> <a class="js-contact-phone" href="#">…</a></li>
+                                        <li><span>{{ __('ad_create.email_label') }}:</span> <a class="js-contact-email" href="#">…</a></li>
+                                        <li class="adv-contacts-warning" style="font-size:13px;line-height:1.4;color:#b45309;margin-top:8px;">
+                                            {{ app()->getLocale() === 'ru'
+                                                ? '⚠ Addnew.biz никогда не пишет в Viber/Telegram и не просит данные карты, коды из SMS или «верификацию». Такие сообщения — мошенники.'
+                                                : '⚠ Addnew.biz ніколи не пише у Viber/Telegram і не просить даних картки, кодів із SMS чи «верифікації». Такі повідомлення — шахраї.' }}
+                                        </li>
                                     </ul>
                                     <span class="btn-notice">{{ __('ad_create.show_contacts_button') }}</span>
+                                    <script>
+                                    (function () {
+                                        // Скрипт стоїть після кнопки: common.js показує список через $(кнопка).prev(), тож між ними нічого не має бути
+                                        var btn = document.currentScript.previousElementSibling, loaded = false;
+                                        var list = btn && btn.parentNode.querySelector('.adv-contacts-list');
+                                        if (!list) { return; }
+                                        btn.addEventListener('click', function () {
+                                            if (loaded) { return; }
+                                            loaded = true;
+                                            var xhr = new XMLHttpRequest();
+                                            xhr.open('POST', list.getAttribute('data-contacts-url'));
+                                            xhr.setRequestHeader('X-CSRF-TOKEN', list.getAttribute('data-csrf'));
+                                            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                                            xhr.setRequestHeader('Accept', 'application/json');
+                                            xhr.onload = function () {
+                                                var d = {};
+                                                try { d = JSON.parse(xhr.responseText) || {}; } catch (e) {}
+                                                var phone = list.querySelector('.js-contact-phone'), email = list.querySelector('.js-contact-email');
+                                                if (xhr.status === 200) {
+                                                    if (d.phone) { phone.textContent = d.phone; phone.href = 'tel:' + d.phone.replace(/[^0-9+]/g, ''); } else { phone.parentNode.style.display = 'none'; }
+                                                    if (d.email) { email.textContent = d.email; email.href = 'mailto:' + d.email; } else { email.parentNode.style.display = 'none'; }
+                                                } else {
+                                                    loaded = false;
+                                                    phone.textContent = xhr.status === 429
+                                                        ? '{{ app()->getLocale() === 'ru' ? 'Слишком много запросов, попробуйте через минуту' : 'Забагато запитів, спробуйте за хвилину' }}'
+                                                        : '{{ app()->getLocale() === 'ru' ? 'Не удалось загрузить, обновите страницу' : 'Не вдалося завантажити, оновіть сторінку' }}';
+                                                }
+                                            };
+                                            xhr.send();
+                                        });
+                                    })();
+                                    </script>
                                 </div>
                             </div>
                         @endif

@@ -363,6 +363,8 @@ $frontRoutes = function () {
 
 // Объявление
     Route::get('/ads/{slug}', 'Front\Ad\Ad@page')->name('ad.page');
+    // Контакти продавця — лише за натисканням «Показати контакти» (захист від збору номерів, 29.12.2026)
+    Route::post('/ad-contacts/{id}', 'Front\Ad\AdContactsController@show')->where('id', '[0-9]+')->middleware('throttle:20,1')->name('ad.contacts');
     Route::get('/ads/{id}/goto-shop', 'Front\Ad\Ad@trackShopLinkRedirect')->name('ad.trackShopLink')->where('id', '[0-9]+');
     Route::post('/ads/{slug}', 'Front\Ad\Ad@message');
     Route::get('/ad/edit/{id}', 'Front\Ad\Ad@edit')->middleware('auth')->name('ad.edit');
