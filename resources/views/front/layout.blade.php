@@ -197,6 +197,14 @@
 </header>
 
 {{-- Попередження про шахраїв, що пишуть у Viber від імені «служби підтримки Addnew.biz» (з 29.12.2026). Видимий за замовчуванням, закривається на 30 днів. --}}
+<style>
+    /* На ширині ≥980px шапка закріплена (position:fixed), а main має відступ 116px під неї.
+       Банер стоїть між шапкою й main, тож переносимо відступ із main на банер; закритий банер видаляється з DOM. */
+    @media screen and (min-width: 980px) {
+        #addnew-notice { margin-top: 116px; }
+        #addnew-notice ~ main { padding-top: 16px; }
+    }
+</style>
 <div id="addnew-notice" style="background:#fff7ed;border-bottom:1px solid #fdba74;color:#7c2d12;font-size:14px;line-height:1.45;">
     <div class="container" style="display:flex;gap:12px;align-items:flex-start;padding-top:10px;padding-bottom:10px;">
         <div style="flex:1;">
@@ -207,7 +215,7 @@
             @endif
         </div>
         <button type="button" aria-label="{{ app()->getLocale() === 'ru' ? 'Закрыть' : 'Закрити' }}" style="background:none;border:0;font-size:20px;line-height:1;color:#7c2d12;cursor:pointer;padding:0 4px;"
-                onclick="try{localStorage.setItem('scamWarningClosed',String(Date.now()))}catch(e){}document.getElementById('addnew-notice').style.display='none'">&times;</button>
+                onclick="try{localStorage.setItem('scamWarningClosed',String(Date.now()))}catch(e){}document.getElementById('addnew-notice').remove()">&times;</button>
     </div>
 </div>
 <script>
@@ -215,7 +223,7 @@
     var closed = 0;
     try { closed = parseInt(localStorage.getItem('scamWarningClosed') || '0', 10); } catch (e) {}
     // Банер видимий за замовчуванням (без JavaScript теж); ховаємо, лише якщо його закрили менш ніж 30 днів тому
-    if (closed && Date.now() - closed < 30 * 864e5) { document.getElementById('addnew-notice').style.display = 'none'; }
+    if (closed && Date.now() - closed < 30 * 864e5) { document.getElementById('addnew-notice').remove(); }
 })();
 </script>
 
