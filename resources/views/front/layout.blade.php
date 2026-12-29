@@ -196,6 +196,28 @@
 
 </header>
 
+{{-- Попередження про шахраїв, що пишуть у Viber від імені «служби підтримки Addnew.biz» (з 29.12.2026). Закривається на 30 днів. --}}
+<div id="scam-warning" style="display:none;background:#fff7ed;border-bottom:1px solid #fdba74;color:#7c2d12;font-size:14px;line-height:1.45;">
+    <div class="container" style="display:flex;gap:12px;align-items:flex-start;padding-top:10px;padding-bottom:10px;">
+        <div style="flex:1;">
+            @if(app()->getLocale() === 'ru')
+                <strong>Осторожно, мошенники!</strong> Addnew.biz никогда не пишет в Viber или Telegram, не проводит «верификацию» объявлений и не просит данные карты, коды из SMS или пароли. Сообщения от «службы поддержки Addnew.biz» в мессенджерах — мошенничество: не отвечайте и заблокируйте отправителя.
+            @else
+                <strong>Обережно, шахраї!</strong> Addnew.biz ніколи не пише у Viber чи Telegram, не проводить «верифікацію» оголошень і не просить даних картки, кодів із SMS чи паролів. Повідомлення від «служби підтримки Addnew.biz» у месенджерах — шахрайство: не відповідайте й заблокуйте відправника.
+            @endif
+        </div>
+        <button type="button" aria-label="{{ app()->getLocale() === 'ru' ? 'Закрыть' : 'Закрити' }}" style="background:none;border:0;font-size:20px;line-height:1;color:#7c2d12;cursor:pointer;padding:0 4px;"
+                onclick="try{localStorage.setItem('scamWarningClosed',String(Date.now()))}catch(e){}document.getElementById('scam-warning').style.display='none'">&times;</button>
+    </div>
+</div>
+<script>
+(function () {
+    var closed = 0;
+    try { closed = parseInt(localStorage.getItem('scamWarningClosed') || '0', 10); } catch (e) {}
+    if (!closed || Date.now() - closed > 30 * 864e5) { document.getElementById('scam-warning').style.display = 'block'; }
+})();
+</script>
+
 
 @yield('content')
 
